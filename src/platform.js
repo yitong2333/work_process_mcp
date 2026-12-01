@@ -406,13 +406,38 @@ export async function listDailyReports(startDate, endDate) {
   };
 }
 
-export async function saveDailyReport(date, completed, blockers, nextPlan) {
+async function findDailyReportId(config, date) {
+  const data = await request(config.dailyListPath, {
+    method: "POST",
+    form: {
+      [config.dailyStartParam]: date,
+      [config.dailyEndParam]: date,
+      pageNum: 1,
+      pageSize: 50,
+    },
+  });
+  const rows = getRows(data);
+  const row = rows.find(
+    (candidate) => pick(candidate, ["reportDate", "date", "dailyDate", "workDate", "day"]) === date,
+  );
+  const reportId = pick(row, ["reportId", "id"]);
+  return reportId === undefined ? null : reportId;
+}
+
+async function writeDailyReport(date, completed, blockers, nextPlan, { submit }) {
   const config = getConfig();
+  let reportId = null;
+  try {
+    reportId = await findDailyReportId(config, date);
+  } catch {
+    // 查询已有日报失败时按新建处理，避免因查询异常阻断保存或提交
+  }
+
   const data = await request(config.dailySavePath, {
     method: "POST",
-    query: { submit: 0 },
+    query: { submit: submit ? 1 : 0 },
     json: {
-      reportId: null,
+      reportId,
       reportDate: date,
       workHours: 8,
       summary: completed,
@@ -424,10 +449,19 @@ export async function saveDailyReport(date, completed, blockers, nextPlan) {
 
   return {
     date,
-    status: "draft",
+    status: submit ? "submitted" : "draft",
     work_hours: 8,
-    message: data.msg || data.message || "日报草稿已保存。",
+    report_id: reportId,
+    message: data.msg || data.message || (submit ? "日报已提交。" : "日报草稿已保存。"),
   };
+}
+
+export async function saveDailyReport(date, completed, blockers, nextPlan) {
+  return writeDailyReport(date, completed, blockers, nextPlan, { submit: false });
+}
+
+export async function submitDailyReport(date, completed, blockers, nextPlan) {
+  return writeDailyReport(date, completed, blockers, nextPlan, { submit: true });
 }
 
 export async function saveWeeklyReport(weekStart, achievements, nextPlan) {

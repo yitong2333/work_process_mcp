@@ -1,6 +1,6 @@
 # 工作进度平台 MCP
 
-基于 Node.js 的 stdio MCP 服务，提供日报查询、日报草稿保存、日报提交和周报保存四个工具。
+基于 Node.js 的 stdio MCP 服务，提供日报查询、日报草稿保存、日报提交、周报保存和周报修改保存工具。
 
 ## 工具
 
@@ -8,6 +8,7 @@
 - `save_daily_report(date, completed, blockers, next_plan)`：保存日报草稿。`completed` 写入“今日工作摘要”，`blockers` 写入“问题与风险”，`next_plan` 写入“明日计划”。工时沿用平台默认值 8 小时。按平台页面区分，保存草稿不会执行“提交日报”。
 - `submit_daily_report(date, completed, blockers, next_plan)`：保存并正式提交日报，等同于页面上的“提交日报”。字段含义与 `save_daily_report` 相同，提交后状态变为“已提交”并记录提交时间；平台规则为次日 12:00 前提交视为按时。若该日期已有日报（草稿或已提交），会更新原记录而不是新建。
 - `save_weekly_report(week_start, achievements, next_plan)`：保存周报。`week_start` 必须是周一；`achievements` 写入“本周工作总结”，`next_plan` 写入“下周计划”，可选的问题与风险留空。平台按该周周五生成周报日期。
+- `update_weekly_report(weekly_id, week_start, achievements, next_plan)`：修改并保存已有周报。`weekly_id` 是平台周报记录 ID，其余字段含义与 `save_weekly_report` 相同；请先从平台记录中取得该 ID。
 
 所有日期均使用 `YYYY-MM-DD`。日报的工作摘要和明日计划、周报总结和下周计划不能为空。
 

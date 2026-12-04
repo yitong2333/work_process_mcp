@@ -464,7 +464,7 @@ export async function submitDailyReport(date, completed, blockers, nextPlan) {
   return writeDailyReport(date, completed, blockers, nextPlan, { submit: true });
 }
 
-export async function saveWeeklyReport(weekStart, achievements, nextPlan) {
+async function writeWeeklyReport(weeklyId, weekStart, achievements, nextPlan) {
   const config = getConfig();
   const reportDate = new Date(`${weekStart}T00:00:00.000Z`);
   reportDate.setUTCDate(reportDate.getUTCDate() + 4);
@@ -473,7 +473,7 @@ export async function saveWeeklyReport(weekStart, achievements, nextPlan) {
   const data = await request(config.weeklySavePath, {
     method: "POST",
     form: {
-      weeklyId: "",
+      weeklyId,
       weekStartDate: weekStart,
       weekPick: weekStart,
       content: achievements,
@@ -485,6 +485,15 @@ export async function saveWeeklyReport(weekStart, achievements, nextPlan) {
   return {
     week_start: weekStart,
     report_date: friday,
+    weekly_id: weeklyId || undefined,
     message: data.msg || data.message || "周报已保存。",
   };
+}
+
+export async function saveWeeklyReport(weekStart, achievements, nextPlan) {
+  return writeWeeklyReport("", weekStart, achievements, nextPlan);
+}
+
+export async function updateWeeklyReport(weeklyId, weekStart, achievements, nextPlan) {
+  return writeWeeklyReport(weeklyId, weekStart, achievements, nextPlan);
 }

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import { listDailyReports, saveDailyReport, saveWeeklyReport, submitDailyReport } from "./platform.js";
+import { listDailyReports, saveDailyReport, saveWeeklyReport, submitDailyReport, updateWeeklyReport } from "./platform.js";
 
 const dateSchema = z.iso.date();
 
@@ -85,6 +85,31 @@ function createServer() {
         throw new Error("week_start 必须是该周的周一。");
       }
       return result(await saveWeeklyReport(week_start, achievements, next_plan));
+    },
+  );
+
+  server.registerTool(
+    "update_weekly_report",
+    {
+      title: "修改并保存周报",
+      description:
+        "修改并保存已有周报。weekly_id 为周报记录 ID；week_start 必须是该周周一，格式为 YYYY-MM-DD；achievements 对应本周工作总结，next_plan 对应下周计划。",
+      inputSchema: z.object({
+        weekly_id: z.union([
+          z.string().trim().min(1, "weekly_id 不能为空"),
+          z.number().int().positive(),
+        ]),
+        week_start: dateSchema,
+        achievements: z.string().trim().min(1, "achievements 不能为空"),
+        next_plan: z.string().trim().min(1, "next_plan 不能为空"),
+      }),
+    },
+    async ({ weekly_id, week_start, achievements, next_plan }) => {
+      const dayOfWeek = new Date(`${week_start}T00:00:00.000Z`).getUTCDay();
+      if (dayOfWeek !== 1) {
+        throw new Error("week_start 必须是该周的周一。");
+      }
+      return result(await updateWeeklyReport(weekly_id, week_start, achievements, next_plan));
     },
   );
 
